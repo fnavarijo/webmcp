@@ -1,26 +1,142 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Theme tokens. Slate-tinted neutrals, one indigo accent. Every text/background
+ * pair used in the app meets WCAG AA in both themes.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+
+  --bg: #f8fafc;
+  --panel: #ffffff;
+  --column: #f1f5f9;
+  --card: #ffffff;
+  --hover: #e2e8f0;
+  --line: #e2e8f0;
+  --line-strong: #94a3b8;
+  --ink: #0f172a;
+  --muted: #475569;
+
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #eef2ff;
+  --accent-ink: #4338ca;
+  --ring: #6366f1;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-ink: #b91c1c;
+
+  --status-todo: #64748b;
+  --status-in-progress: #d97706;
+  --status-done: #059669;
+
+  --priority-low-bg: #e2e8f0;
+  --priority-low-ink: #334155;
+  --priority-medium-bg: #dbeafe;
+  --priority-medium-ink: #1e40af;
+  --priority-high-bg: #fee2e2;
+  --priority-high-ink: #991b1b;
+
+  --project-indigo: #6366f1;
+  --project-blue: #3b82f6;
+  --project-teal: #14b8a6;
+  --project-green: #22c55e;
+  --project-amber: #f59e0b;
+  --project-orange: #f97316;
+  --project-rose: #f43f5e;
+  --project-purple: #a855f7;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #020617;
+  --panel: #0f172a;
+  --column: #0f172a;
+  --card: #1e293b;
+  --hover: #334155;
+  --line: #334155;
+  --line-strong: #64748b;
+  --ink: #f1f5f9;
+  --muted: #a3b2c7;
+
+  --accent: #4f46e5;
+  --accent-hover: #4338ca;
+  --accent-soft: #312e81;
+  --accent-ink: #c7d2fe;
+  --ring: #818cf8;
+  --danger: #dc2626;
+  --danger-hover: #b91c1c;
+  --danger-ink: #fca5a5;
+
+  --status-todo: #94a3b8;
+  --status-in-progress: #f59e0b;
+  --status-done: #34d399;
+
+  --priority-low-bg: #334155;
+  --priority-low-ink: #e2e8f0;
+  --priority-medium-bg: #1e3a8a;
+  --priority-medium-ink: #bfdbfe;
+  --priority-high-bg: #7f1d1d;
+  --priority-high-ink: #fecaca;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-column: var(--column);
+  --color-card: var(--card);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-ring: var(--ring);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-ink: var(--danger-ink);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+button:not(:disabled),
+[role="menuitem"],
+[role="menuitemradio"],
+label:has(input[type="radio"]) {
+  cursor: pointer;
+}
+
+@keyframes pulse-soft {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+.skeleton {
+  border-radius: 0.5rem;
+  background: var(--hover);
+  animation: pulse-soft 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
 }

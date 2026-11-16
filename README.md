@@ -1,36 +1,43 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Boards
 
-## Getting Started
+Kanban boards for your projects, running entirely in the browser. Create as many projects as you need; each has one board with three fixed columns: Todo, In Progress and Done. Add tickets, drag them between columns, and see progress per project.
 
-First, run the development server:
+There is no account and no backend.
+
+## Your data lives in this browser only
+
+Projects and tickets are stored in this browser's IndexedDB. They are not synced anywhere. **Clearing the site data for this app, or the browser's storage, erases your boards.** There is no export yet.
+
+## Running it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Script           | What it does                 |
+| ---------------- | ---------------------------- |
+| `pnpm dev`       | Start the development server |
+| `pnpm build`     | Production build             |
+| `pnpm test`      | Run the store tests (Vitest) |
+| `pnpm typecheck` | Type-check with `tsc`        |
+| `pnpm lint`      | Lint with ESLint             |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Using it
 
-## Learn More
+- **Add a ticket**: "Add ticket" at the bottom of a column, or press `N` to add to Todo. Enter creates the ticket and keeps the field open; Escape closes it.
+- **Move a ticket**: drag it, or use the move button on the card. With the keyboard: focus a card, Space to pick it up, arrow keys to move, Space to drop, Escape to cancel.
+- **Edit a ticket**: click it (or press Enter on a focused card). Changes save automatically. Deleting a ticket offers Undo.
+- **Project actions**: click the project name to rename it; the "…" menu has rename, change color and delete.
+- **Theme**: follows your system setting until you use the toggle in the header.
 
-To learn more about Next.js, take a look at the following resources:
+## How it is built
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Next.js 16 (App Router), React 19, Tailwind 4, TypeScript.
+- `lib/store.ts` is the only module that touches the database (IndexedDB through Dexie). It holds every business rule: ordering, timestamps, validation and cascades. Its functions take and return plain serializable values. Components read through Dexie live queries, which also keep multiple tabs in sync.
+- `lib/store.test.ts` tests the store through its public operations, against `fake-indexeddb`.
+- Drag and drop uses `@dnd-kit`; dialogs, menus and toasts use Radix primitives.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The spec this was built from is in [`docs/specs/kanban-board.md`](docs/specs/kanban-board.md).
