@@ -3,7 +3,36 @@
  * Spec: https://webmachinelearning.github.io/webmcp/
  */
 
+export type ToolResult = {
+  content: { type: "text"; text: string }[];
+};
+
+export type Tool = {
+  name: string;
+  description: string;
+  /** JSON Schema for the arguments the agent passes to `execute`. */
+  inputSchema?: object;
+  annotations?: {
+    readOnlyHint?: boolean;
+    untrustedContentHint?: boolean;
+    consequentialHint?: boolean;
+  };
+  // Arguments come from the agent, so each tool validates its own input.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  execute: (input: any) => Promise<ToolResult>;
+};
+
+type ModelContext = EventTarget & {
+  /** Aborting `signal` unregisters the tool. */
+  registerTool(tool: Tool, options?: { signal?: AbortSignal }): Promise<void>;
+};
+
 declare global {
+  interface Document {
+    /** Missing in browsers without WebMCP. */
+    readonly modelContext?: ModelContext;
+  }
+
   /** Declarative API: set when an agent submits a `toolname` form. */
   interface SubmitEvent {
     readonly agentInvoked?: boolean;
@@ -32,4 +61,6 @@ declare module "react" {
 }
 /* eslint-enable @typescript-eslint/no-unused-vars */
 
-export {};
+export function textResult(text: string): ToolResult {
+  return { content: [{ type: "text", text }] };
+}

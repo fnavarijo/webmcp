@@ -10,6 +10,7 @@ import { PROJECT_NAME_MAX, EMPTY_PROGRESS, type ProjectColor } from "@/lib/domai
 import { store } from "@/lib/store";
 import { ThemeSync, ThemeToggle } from "./theme";
 import { ToastProvider } from "./toast";
+import { WebMCP } from "./webmcp";
 import {
   ColorSwatches,
   cx,
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <ToastProvider>
       <ShellContext value={shell}>
         <ThemeSync />
+        <WebMCP />
         <div className="flex h-dvh">
           {showNavigation && (
             <aside className="hidden w-64 shrink-0 border-r border-line bg-panel md:block">
