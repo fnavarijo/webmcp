@@ -8,7 +8,6 @@ export const listProjects: Tool = {
     "List every kanban project in this app with its id, name, and ticket counts per status " +
     "(todo, in-progress, done). Use it to answer questions about the user's projects and their progress.",
   inputSchema: { type: "object", properties: {} },
-  annotations: { readOnlyHint: true },
   async execute() {
     const [projects, progress] = await Promise.all([store.listProjects(), store.listProgress()]);
     const summary = projects.map((project) => {
