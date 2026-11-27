@@ -2,22 +2,22 @@
 
 import * as Dialog from "@radix-ui/react-dialog";
 import { Trash2, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import {
   PRIORITIES,
   PRIORITY_LABELS,
   STATUSES,
   STATUS_LABELS,
   TICKET_TITLE_MAX,
+  type Priority,
+  type Status,
   type Ticket,
 } from "@/lib/domain";
 import { ignoreNotFound, store } from "@/lib/store";
 import { useToast } from "./toast";
-import { cx, iconButton, Modal, Segmented, textInput } from "./ui";
+import { cx, iconButton, Modal, secondaryButton, textInput } from "./ui";
 
 const SAVE_DELAY_MS = 600;
-const PRIORITY_OPTIONS = PRIORITIES.map((value) => ({ value, label: PRIORITY_LABELS[value] }));
-const STATUS_OPTIONS = STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }));
 const createdFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 
 export function TicketDialog({ ticket, onClose }: { ticket: Ticket | undefined; onClose: () => void }) {
@@ -97,11 +97,47 @@ function TicketForm({ ticket, onClose }: { ticket: Ticket; onClose: () => void }
     onClose();
   }
 
+  /** Saves every field at once: when the user clicks Save, or an agent submits the form. */
+  async function saveForm(data: FormData) {
+    titleSave.discard();
+    descriptionSave.discard();
+    let saved = await store.updateTicket(ticket.id, {
+      title: String(data.get("title")),
+      description: String(data.get("description")),
+      priority: data.get("priority") as Priority,
+    });
+    const status = data.get("status") as Status;
+    if (status !== saved.status) saved = await store.moveTicket(ticket.id, status);
+    setTitle(saved.title);
+    setDescription(saved.description);
+    return `Saved ticket "${saved.title}" with ${saved.priority} priority in ${STATUS_LABELS[saved.status]}.`;
+  }
+
+  function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const saving = saveForm(new FormData(event.currentTarget));
+    // WebMCP declarative API: hand the result back to the agent that submitted the form.
+    // if (event.nativeEvent.agentInvoked && event.nativeEvent.respondWith) {
+    //   event.nativeEvent.respondWith(saving);
+    //   return;
+    // }
+    saving.catch((error: unknown) => toast({ message: error instanceof Error ? error.message : "Could not save." }));
+  }
+
   return (
-    <div className="space-y-4">
+    <form
+      // toolname="editTicketTool"
+      // tooldescription="Edit the ticket that is open: its title, description, priority, and status."
+      onSubmit={submit}
+      className="space-y-4"
+    >
       <div className="flex items-start gap-2">
         <div className="min-w-0 flex-1">
           <input
+            type="text"
+            name="title"
+            required
+            // toolparamdescription="The ticket's title. Cannot be empty."
             aria-label="Title"
             aria-invalid={titleMissing}
             aria-describedby={titleMissing ? "ticket-title-error" : undefined}
@@ -132,6 +168,8 @@ function TicketForm({ ticket, onClose }: { ticket: Ticket; onClose: () => void }
       <label className="block">
         <span className="mb-1.5 block text-xs font-medium text-muted">Description</span>
         <textarea
+          name="description"
+          // toolparamdescription="Longer details about the work."
           value={description}
           rows={5}
           onChange={(event) => {
@@ -144,36 +182,62 @@ function TicketForm({ ticket, onClose }: { ticket: Ticket; onClose: () => void }
         />
       </label>
 
-      <Segmented
-        legend="Priority"
-        name="ticket-priority"
-        options={PRIORITY_OPTIONS}
-        value={ticket.priority}
-        onChange={(priority) => store.updateTicket(ticket.id, { priority }).catch(ignoreNotFound)}
-      />
+      {/* Uncontrolled, so React never overwrites a value the user or an agent picked; saved on submit. */}
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-muted">Priority</span>
+          <select
+            name="priority"
+            required
+            // toolparamdescription="How urgent the ticket is."
+            defaultValue={ticket.priority}
+            className={textInput}
+          >
+            {PRIORITIES.map((priority) => (
+              <option key={priority} value={priority}>
+                {PRIORITY_LABELS[priority]}
+              </option>
+            ))}
+          </select>
+        </label>
 
-      <Segmented
-        legend="Status"
-        name="ticket-status"
-        options={STATUS_OPTIONS}
-        value={ticket.status}
-        onChange={(status) => store.moveTicket(ticket.id, status).catch(ignoreNotFound)}
-      />
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-muted">Status</span>
+          <select
+            name="status"
+            required
+            // toolparamdescription="Which board column the ticket is in."
+            defaultValue={ticket.status}
+            className={textInput}
+          >
+            {STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_LABELS[status]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
 
-      <div className="flex items-center justify-between border-t border-line pt-3">
+      <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
         <p className="text-xs text-muted">
           Created <time dateTime={new Date(ticket.createdAt).toISOString()}>{createdFormat.format(ticket.createdAt)}</time>
-          <span aria-hidden> · </span>Changes save automatically
+          <span aria-hidden> · </span>Priority and status save when you click Save
         </p>
-        <button
-          type="button"
-          onClick={deleteTicket}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-danger-ink hover:bg-hover"
-        >
-          <Trash2 className="size-4" aria-hidden />
-          Delete
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={deleteTicket}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-sm font-medium text-danger-ink hover:bg-hover"
+          >
+            <Trash2 className="size-4" aria-hidden />
+            Delete
+          </button>
+          <button type="submit" className={secondaryButton}>
+            Save
+          </button>
+        </div>
       </div>
-    </div>
+    </form>
   );
 }
